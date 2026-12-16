@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00463C">
+<title>Rentierflug – Das WISAG Weihnachtsspiel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#00463C;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{font-family:Archivo,Arial,"Helvetica Neue",Helvetica,sans-serif;color:#fff;display:flex;align-items:center;justify-content:center}
+#stage{position:absolute;left:50%;top:50%;width:390px;height:844px;transform-origin:0 0;overflow:hidden;background:#00463C}
+canvas{position:absolute;left:0;top:0;width:390px;height:844px;display:block}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:block}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible,a:focus-visible{outline:3px solid #E2EFD6;outline-offset:2px;box-shadow:0 0 0 6px rgba(109,177,51,.55)}
+.label{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+
+/* Start */
+#start{background:linear-gradient(45deg,#00463C 0%,#6DB133 100%)}
+#start .tri1{position:absolute;right:0;top:0;width:260px;height:260px;background:#00463C;opacity:.35;clip-path:polygon(0 0,100% 0,100% 100%)}
+#start .tri2{position:absolute;left:0;top:360px;width:220px;height:220px;background:#6DB133;opacity:.25;clip-path:polygon(0 0,100% 100%,0 100%)}
+#start .logo{position:absolute;left:0;right:0;top:56px;display:flex;justify-content:center}
+#start .deer{position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center}
+#start .deer svg{transform:rotate(-6deg)}
+#start .copy{position:absolute;left:32px;right:32px;top:356px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#start .copy .label{font-size:13px;color:#E2EFD6}
+h1{margin:0}
+#start h1{font-size:52px;line-height:1.05}
+#start .copy p.lead{margin:0;font-size:17px;line-height:1.45}
+.pill{margin-top:8px;display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(0,70,60,.55);font-size:15px}
+#start .cta{position:absolute;left:32px;right:32px;top:594px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.btn-light{width:100%;height:60px;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#00463C;border-radius:3px;font-size:19px;font-weight:700;transition:background 150ms ease-out}
+.btn-light:hover{background:#E2EFD6}
+#start .cta p{margin:0;font-size:14px}
+#start .hills{position:absolute;left:0;right:0;bottom:0;height:110px}
+#start .claim{position:absolute;left:0;right:0;bottom:18px;margin:0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.06em;color:#00463C}
+
+/* HUD */
+#hud{position:absolute;left:0;right:0;top:0;height:104px;padding:0 20px;display:none;align-items:center;justify-content:space-between;background:rgba(0,70,60,.92);border-bottom:3px solid #6DB133;z-index:3}
+#hud.on{display:flex}
+#hud .col{width:92px;display:flex;flex-direction:column;gap:2px}
+#hud .label{color:#C5E0AD}
+#hud .small{font-size:22px;font-weight:700;line-height:1.2}
+#hud .mid{display:flex;flex-direction:column;align-items:center}
+#hud .big{font-size:48px;line-height:1.05;font-weight:700}
+#hud .right{flex-direction:row;justify-content:flex-end}
+#pauseBtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:rgba(255,255,255,.14);transition:background 150ms ease-out}
+#pauseBtn:hover{background:rgba(255,255,255,.26)}
+
+/* Overlays */
+#over,#pause{background:rgba(0,70,60,.8);z-index:4}
+#over .logo,#pause .logo{position:absolute;left:0;right:0;top:60px;display:flex;justify-content:center}
+.card{position:absolute;left:24px;right:24px;top:158px;padding:32px 24px 24px;background:#fff;border-radius:6px;box-shadow:0 8px 32px rgba(62,62,64,.22);overflow:hidden;display:flex;flex-direction:column;gap:8px;color:#3E3E40}
+.card .corner{position:absolute;right:0;top:0;width:76px;height:76px;background:linear-gradient(45deg,#00463C 0%,#6DB133 100%);clip-path:polygon(0 0,100% 0,100% 100%)}
+.card .label{color:#336B63}
+.card h2{margin:0;font-size:36px;line-height:1.15;color:#00463C}
+.card p.txt{margin:0;font-size:16px;line-height:1.5}
+.tiles{margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{padding:16px;display:flex;flex-direction:column;gap:4px}
+.tile.a{border:1px solid #E0E0E0}
+.tile.b{background:#E2EFD6}
+.tile span:first-child{font-size:13px;font-weight:700;color:#707173}
+.tile.b span:first-child{color:#00463C}
+.tile span:last-child{font-size:40px;line-height:1.1;font-weight:700}
+.tile.b span:last-child{color:#00463C}
+.badge{align-self:flex-start;margin-top:4px;padding:6px 14px;border-radius:999px;background:#00463C;color:#fff;font-size:14px;font-weight:700}
+.hint{margin:4px 0 0;font-size:14px;color:#707173}
+.btn-dark{margin-top:12px;width:100%;height:56px;display:flex;align-items:center;justify-content:center;gap:12px;background:#00463C;color:#fff;border-radius:3px;font-size:18px;font-weight:700;transition:background 150ms ease-out}
+.btn-dark:hover{background:#336B63}
+.link{align-self:center;margin-top:8px;min-height:44px;padding:0 12px;background:none;color:#00463C;font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:#3E3E40}
+#over .claim{position:absolute;left:0;right:0;bottom:18px;margin:0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.06em;color:#fff}
+#pause .card{top:270px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" aria-label="Spielfeld des Spiels Rentierflug" role="img"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="col"><span class="label">Rekord</span><span class="small" id="hudBest">0</span></div>
+    <div class="mid" aria-live="polite"><span class="label">Punkte</span><span class="big" id="hudScore">0</span></div>
+    <div class="col right"><button id="pauseBtn" aria-label="Pause"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  </div>
+
+  <!-- Start -->
+  <section id="start" class="screen on" aria-label="Startbildschirm">
+    <div class="tri1" aria-hidden="true"></div><div class="tri2" aria-hidden="true"></div>
+    <canvas id="startSnow" width="390" height="844" aria-hidden="true"></canvas>
+    <div class="logo"><svg role="img" aria-label="WISAG" width="128" height="42" width="186" height="61" viewBox="0 0 186 61" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.55084 32.3606L6.22874 32.6825L1.7998 37.1224V58.7981H23.422L41.0759 41.0996V15.2282L53.9797 28.1629L58.7298 23.4021V1.7274H37.1085L19.4547 19.4249V45.2963L6.55084 32.3606ZM32.3585 54.0353L32.6816 54.3582L37.1085 58.7981H58.7298V37.1224L44.0357 22.393V42.3292L32.3585 54.0353ZM16.4939 18.1953L28.1711 6.4892L23.422 1.72642H1.7998V23.4021L16.4939 38.1315V18.1953Z" fill="white"></path><path d="M102.097 58.7991H108.133V30.2608H102.097V58.7991ZM88.5652 46.1085L88.2824 47.2475L83.385 30.2608H78.9364L74.041 47.2377L69.891 30.2618H63.6797L71.2707 58.7991H76.2054L81.1617 42.3902L86.1219 58.7991H91.0448L98.6722 30.2618H92.4688L88.5652 46.1085ZM154.461 32.5132C152.517 30.8613 149.818 30.0048 145.89 30.0048C141.39 30.0048 138.701 31.3072 136.253 33.542L140.307 37.5703C141.673 36.0828 143.128 35.4488 145.668 35.4636C147.577 35.4636 148.972 35.816 149.914 36.6361C150.854 37.462 151.253 38.7694 151.253 40.4085L151.194 42.1323H144.245C137.79 42.1717 135.19 45.7984 135.161 50.2885C135.161 52.8126 135.85 54.9735 137.289 56.5023C138.907 58.1651 141 59.2431 144.15 59.2431C147.015 59.2431 149.28 58.5136 151.001 56.5053L151.374 56.017V58.7892H157.367V39.9606C157.367 36.6164 156.408 34.1641 154.468 32.5132M151.26 48.3905C151.26 50.4312 150.864 51.5141 149.884 52.538C148.687 53.7892 147.304 54.245 145.297 54.245H145.267C143.814 54.245 142.64 53.8227 141.883 53.0548C141.132 52.2889 140.851 51.4206 140.853 50.3397C140.853 49.2213 141.256 48.294 142.057 47.6738C142.86 47.0546 143.971 46.7385 145.297 46.7385H151.255V48.3905H151.26ZM124.715 41.9256L121.41 41.4501C120.303 41.2975 119.446 40.8811 118.94 40.4065C118.412 39.9123 118.193 39.2331 118.197 38.5725C118.197 36.7936 119.472 35.2844 122.28 35.2746C124.111 35.2746 126.157 35.5069 127.852 37.1401L128.027 37.3045L131.842 33.5252L131.662 33.3549C129.226 30.9853 126.348 30.0107 122.474 30.0048C122.474 30.0048 122.444 30.0048 122.434 30.0048C116.28 30.0442 112.451 33.6286 112.423 38.7871C112.423 41.1872 113.11 43.0843 114.5 44.4625C115.811 45.7442 117.642 46.5072 120.076 46.8714L123.473 47.341C124.736 47.533 125.305 47.8018 125.81 48.2664C126.329 48.7586 126.594 49.5108 126.601 50.4578C126.601 51.456 126.214 52.2889 125.43 52.8402C124.585 53.4348 123.488 53.6405 121.888 53.676C119.315 53.676 117.043 53.0272 115.343 51.3123L115.166 51.14L111.322 55.1901L111.42 55.3131C114.203 58.1296 117.522 59.1348 121.75 59.1377H121.819C127.755 59.118 132.419 55.9087 132.436 50.2973C132.436 47.7673 131.754 45.632 130.196 44.1563C128.969 43.0045 127.292 42.2741 124.71 41.9167M173.185 42.2012V47.4227H178.028C178.028 47.4227 178.028 48.041 178.028 48.6828C177.988 50.0335 177.718 51.3379 176.809 52.3165C175.903 53.2458 174.971 53.7774 172.784 53.7774C171.26 53.7774 170.089 53.2389 169.312 52.3893C168.791 51.8577 168.393 50.9746 168.232 50.003C168.043 48.8659 167.95 47.3046 167.95 44.5659C167.95 41.8192 168.009 40.1644 168.229 39.046C168.393 38.2053 168.791 37.3104 169.299 36.7857C170.089 35.9204 171.313 35.3533 172.839 35.3533C175.216 35.3533 176.436 36.074 177.241 37.4719C177.339 37.6432 177.478 37.9474 177.571 38.2427H184.035C183.936 37.5684 183.664 36.7385 183.346 36.011C181.835 32.5427 178.237 29.8798 172.983 29.8798C172.954 29.8798 172.852 29.8798 172.829 29.8798C172.829 29.8798 172.79 29.8798 172.78 29.8798C169.082 29.8798 166.637 30.9509 164.523 33.0901C161.661 35.9785 161.511 39.3069 161.511 43.7911C161.511 44.0471 161.511 44.302 161.511 44.5659V45.1851C161.511 49.6673 161.786 53.5805 164.517 56.1263C166.667 58.1296 169.452 59.2726 172.779 59.2736H172.808C176.019 59.2736 179.014 58.3551 181.385 55.9067C183.843 53.3649 184.2 49.81 184.2 46.1351V42.2012H173.19H173.185Z" fill="white"></path></svg></div>
+    <div class="deer" aria-hidden="true"><svg width="230" height="177" viewBox="0 0 130 100" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M88 22 L82 6 M84 13 L75 9 M96 21 L101 4 M99 12 L108 7" stroke="#F49D12" stroke-width="4" stroke-linecap="round" fill="none"></path>
+      <ellipse cx="22" cy="48" rx="7" ry="5" fill="#FFFFFF"></ellipse>
+      <path d="M34 62 L18 74 M46 66 L30 82" stroke="#E2EFD6" stroke-width="7" stroke-linecap="round"></path>
+      <path d="M70 64 L88 74 M62 67 L78 84" stroke="#E2EFD6" stroke-width="7" stroke-linecap="round"></path>
+      <ellipse cx="52" cy="54" rx="32" ry="17" fill="#FFFFFF"></ellipse>
+      <path d="M72 48 Q84 40 88 30 L98 36 Q92 52 80 60 Z" fill="#FFFFFF"></path>
+      <ellipse cx="94" cy="30" rx="13" ry="11" fill="#FFFFFF"></ellipse>
+      <ellipse cx="106" cy="35" rx="10" ry="7" fill="#FFFFFF"></ellipse>
+      <ellipse cx="84" cy="24" rx="6" ry="3" transform="rotate(-30 84 24)" fill="#E2EFD6"></ellipse>
+      <circle cx="97" cy="27" r="2.4" fill="#00463C"></circle>
+      <circle cx="115" cy="33" r="5.5" fill="#E31C18"></circle>
+      <path d="M76 44 Q85 52 95 44 L97 49 Q85 58 74 50 Z" fill="#6DB133"></path>
+      <path d="M78 50 L60 44 L58 52 L76 55 Z" fill="#6DB133"></path></svg></div>
+    <div class="copy">
+      <p class="label">Das WISAG Weihnachtsspiel</p>
+      <h1>Rentierflug</h1>
+      <p class="lead">Flieg durch den Winterwald – vorbei an Tannen und Geschenkstapeln.</p>
+      <div class="pill"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg><span>Dein Rekord: <strong id="startBest">0</strong></span></div>
+    </div>
+    <div class="cta">
+      <button class="btn-light" id="startBtn"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00463C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 0 1 4 0v6M13 10a2 2 0 0 1 4 0v2M17 11a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L4.2 16a2 2 0 0 1 3.2-2.4L9 15"/></svg>Tippen zum Starten</button>
+      <p>Jedes Tippen lässt das Rentier steigen.</p>
+    </div>
+    <svg class="hills" aria-hidden="true" viewBox="0 0 390 110" fill="none"><polygon points="40,10 4,46 76,46" fill="#00463C"/><polygon points="40,30 -4,74 84,74" fill="#00463C"/><polygon points="330,0 290,40 370,40" fill="#00463C"/><polygon points="330,22 282,70 378,70" fill="#00463C"/><polygon points="370,40 340,70 400,70" fill="#336B63"/><path d="M0 74 Q100 56 200 70 T390 64 V110 H0 Z" fill="#fff"/></svg>
+    <p class="claim">LET'S END THE IMPOSSIBLE!</p>
+  </section>
+
+  <!-- Pause -->
+  <section id="pause" class="screen" aria-label="Pause">
+    <div class="logo"><svg role="img" aria-label="WISAG" width="128" height="42" width="186" height="61" viewBox="0 0 186 61" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.55084 32.3606L6.22874 32.6825L1.7998 37.1224V58.7981H23.422L41.0759 41.0996V15.2282L53.9797 28.1629L58.7298 23.4021V1.7274H37.1085L19.4547 19.4249V45.2963L6.55084 32.3606ZM32.3585 54.0353L32.6816 54.3582L37.1085 58.7981H58.7298V37.1224L44.0357 22.393V42.3292L32.3585 54.0353ZM16.4939 18.1953L28.1711 6.4892L23.422 1.72642H1.7998V23.4021L16.4939 38.1315V18.1953Z" fill="white"></path><path d="M102.097 58.7991H108.133V30.2608H102.097V58.7991ZM88.5652 46.1085L88.2824 47.2475L83.385 30.2608H78.9364L74.041 47.2377L69.891 30.2618H63.6797L71.2707 58.7991H76.2054L81.1617 42.3902L86.1219 58.7991H91.0448L98.6722 30.2618H92.4688L88.5652 46.1085ZM154.461 32.5132C152.517 30.8613 149.818 30.0048 145.89 30.0048C141.39 30.0048 138.701 31.3072 136.253 33.542L140.307 37.5703C141.673 36.0828 143.128 35.4488 145.668 35.4636C147.577 35.4636 148.972 35.816 149.914 36.6361C150.854 37.462 151.253 38.7694 151.253 40.4085L151.194 42.1323H144.245C137.79 42.1717 135.19 45.7984 135.161 50.2885C135.161 52.8126 135.85 54.9735 137.289 56.5023C138.907 58.1651 141 59.2431 144.15 59.2431C147.015 59.2431 149.28 58.5136 151.001 56.5053L151.374 56.017V58.7892H157.367V39.9606C157.367 36.6164 156.408 34.1641 154.468 32.5132M151.26 48.3905C151.26 50.4312 150.864 51.5141 149.884 52.538C148.687 53.7892 147.304 54.245 145.297 54.245H145.267C143.814 54.245 142.64 53.8227 141.883 53.0548C141.132 52.2889 140.851 51.4206 140.853 50.3397C140.853 49.2213 141.256 48.294 142.057 47.6738C142.86 47.0546 143.971 46.7385 145.297 46.7385H151.255V48.3905H151.26ZM124.715 41.9256L121.41 41.4501C120.303 41.2975 119.446 40.8811 118.94 40.4065C118.412 39.9123 118.193 39.2331 118.197 38.5725C118.197 36.7936 119.472 35.2844 122.28 35.2746C124.111 35.2746 126.157 35.5069 127.852 37.1401L128.027 37.3045L131.842 33.5252L131.662 33.3549C129.226 30.9853 126.348 30.0107 122.474 30.0048C122.474 30.0048 122.444 30.0048 122.434 30.0048C116.28 30.0442 112.451 33.6286 112.423 38.7871C112.423 41.1872 113.11 43.0843 114.5 44.4625C115.811 45.7442 117.642 46.5072 120.076 46.8714L123.473 47.341C124.736 47.533 125.305 47.8018 125.81 48.2664C126.329 48.7586 126.594 49.5108 126.601 50.4578C126.601 51.456 126.214 52.2889 125.43 52.8402C124.585 53.4348 123.488 53.6405 121.888 53.676C119.315 53.676 117.043 53.0272 115.343 51.3123L115.166 51.14L111.322 55.1901L111.42 55.3131C114.203 58.1296 117.522 59.1348 121.75 59.1377H121.819C127.755 59.118 132.419 55.9087 132.436 50.2973C132.436 47.7673 131.754 45.632 130.196 44.1563C128.969 43.0045 127.292 42.2741 124.71 41.9167M173.185 42.2012V47.4227H178.028C178.028 47.4227 178.028 48.041 178.028 48.6828C177.988 50.0335 177.718 51.3379 176.809 52.3165C175.903 53.2458 174.971 53.7774 172.784 53.7774C171.26 53.7774 170.089 53.2389 169.312 52.3893C168.791 51.8577 168.393 50.9746 168.232 50.003C168.043 48.8659 167.95 47.3046 167.95 44.5659C167.95 41.8192 168.009 40.1644 168.229 39.046C168.393 38.2053 168.791 37.3104 169.299 36.7857C170.089 35.9204 171.313 35.3533 172.839 35.3533C175.216 35.3533 176.436 36.074 177.241 37.4719C177.339 37.6432 177.478 37.9474 177.571 38.2427H184.035C183.936 37.5684 183.664 36.7385 183.346 36.011C181.835 32.5427 178.237 29.8798 172.983 29.8798C172.954 29.8798 172.852 29.8798 172.829 29.8798C172.829 29.8798 172.79 29.8798 172.78 29.8798C169.082 29.8798 166.637 30.9509 164.523 33.0901C161.661 35.9785 161.511 39.3069 161.511 43.7911C161.511 44.0471 161.511 44.302 161.511 44.5659V45.1851C161.511 49.6673 161.786 53.5805 164.517 56.1263C166.667 58.1296 169.452 59.2726 172.779 59.2736H172.808C176.019 59.2736 179.014 58.3551 181.385 55.9067C183.843 53.3649 184.2 49.81 184.2 46.1351V42.2012H173.19H173.185Z" fill="white"></path></svg></div>
+    <div class="card" role="dialog" aria-labelledby="pauseTitle">
+      <div class="corner" aria-hidden="true"></div>
+      <p class="label">Pause</p>
+      <h2 id="pauseTitle">Kurz durchatmen</h2>
+      <p class="txt">Das Rentier wartet auf Dich.</p>
+      <button class="btn-dark" id="resumeBtn">Weiter</button>
+      <button class="link" id="pauseHome">Zurück zum Start</button>
+    </div>
+  </section>
+
+  <!-- Game Over -->
+  <section id="over" class="screen" aria-label="Spiel vorbei">
+    <div class="logo"><svg role="img" aria-label="WISAG" width="128" height="42" width="186" height="61" viewBox="0 0 186 61" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.55084 32.3606L6.22874 32.6825L1.7998 37.1224V58.7981H23.422L41.0759 41.0996V15.2282L53.9797 28.1629L58.7298 23.4021V1.7274H37.1085L19.4547 19.4249V45.2963L6.55084 32.3606ZM32.3585 54.0353L32.6816 54.3582L37.1085 58.7981H58.7298V37.1224L44.0357 22.393V42.3292L32.3585 54.0353ZM16.4939 18.1953L28.1711 6.4892L23.422 1.72642H1.7998V23.4021L16.4939 38.1315V18.1953Z" fill="white"></path><path d="M102.097 58.7991H108.133V30.2608H102.097V58.7991ZM88.5652 46.1085L88.2824 47.2475L83.385 30.2608H78.9364L74.041 47.2377L69.891 30.2618H63.6797L71.2707 58.7991H76.2054L81.1617 42.3902L86.1219 58.7991H91.0448L98.6722 30.2618H92.4688L88.5652 46.1085ZM154.461 32.5132C152.517 30.8613 149.818 30.0048 145.89 30.0048C141.39 30.0048 138.701 31.3072 136.253 33.542L140.307 37.5703C141.673 36.0828 143.128 35.4488 145.668 35.4636C147.577 35.4636 148.972 35.816 149.914 36.6361C150.854 37.462 151.253 38.7694 151.253 40.4085L151.194 42.1323H144.245C137.79 42.1717 135.19 45.7984 135.161 50.2885C135.161 52.8126 135.85 54.9735 137.289 56.5023C138.907 58.1651 141 59.2431 144.15 59.2431C147.015 59.2431 149.28 58.5136 151.001 56.5053L151.374 56.017V58.7892H157.367V39.9606C157.367 36.6164 156.408 34.1641 154.468 32.5132M151.26 48.3905C151.26 50.4312 150.864 51.5141 149.884 52.538C148.687 53.7892 147.304 54.245 145.297 54.245H145.267C143.814 54.245 142.64 53.8227 141.883 53.0548C141.132 52.2889 140.851 51.4206 140.853 50.3397C140.853 49.2213 141.256 48.294 142.057 47.6738C142.86 47.0546 143.971 46.7385 145.297 46.7385H151.255V48.3905H151.26ZM124.715 41.9256L121.41 41.4501C120.303 41.2975 119.446 40.8811 118.94 40.4065C118.412 39.9123 118.193 39.2331 118.197 38.5725C118.197 36.7936 119.472 35.2844 122.28 35.2746C124.111 35.2746 126.157 35.5069 127.852 37.1401L128.027 37.3045L131.842 33.5252L131.662 33.3549C129.226 30.9853 126.348 30.0107 122.474 30.0048C122.474 30.0048 122.444 30.0048 122.434 30.0048C116.28 30.0442 112.451 33.6286 112.423 38.7871C112.423 41.1872 113.11 43.0843 114.5 44.4625C115.811 45.7442 117.642 46.5072 120.076 46.8714L123.473 47.341C124.736 47.533 125.305 47.8018 125.81 48.2664C126.329 48.7586 126.594 49.5108 126.601 50.4578C126.601 51.456 126.214 52.2889 125.43 52.8402C124.585 53.4348 123.488 53.6405 121.888 53.676C119.315 53.676 117.043 53.0272 115.343 51.3123L115.166 51.14L111.322 55.1901L111.42 55.3131C114.203 58.1296 117.522 59.1348 121.75 59.1377H121.819C127.755 59.118 132.419 55.9087 132.436 50.2973C132.436 47.7673 131.754 45.632 130.196 44.1563C128.969 43.0045 127.292 42.2741 124.71 41.9167M173.185 42.2012V47.4227H178.028C178.028 47.4227 178.028 48.041 178.028 48.6828C177.988 50.0335 177.718 51.3379 176.809 52.3165C175.903 53.2458 174.971 53.7774 172.784 53.7774C171.26 53.7774 170.089 53.2389 169.312 52.3893C168.791 51.8577 168.393 50.9746 168.232 50.003C168.043 48.8659 167.95 47.3046 167.95 44.5659C167.95 41.8192 168.009 40.1644 168.229 39.046C168.393 38.2053 168.791 37.3104 169.299 36.7857C170.089 35.9204 171.313 35.3533 172.839 35.3533C175.216 35.3533 176.436 36.074 177.241 37.4719C177.339 37.6432 177.478 37.9474 177.571 38.2427H184.035C183.936 37.5684 183.664 36.7385 183.346 36.011C181.835 32.5427 178.237 29.8798 172.983 29.8798C172.954 29.8798 172.852 29.8798 172.829 29.8798C172.829 29.8798 172.79 29.8798 172.78 29.8798C169.082 29.8798 166.637 30.9509 164.523 33.0901C161.661 35.9785 161.511 39.3069 161.511 43.7911C161.511 44.0471 161.511 44.302 161.511 44.5659V45.1851C161.511 49.6673 161.786 53.5805 164.517 56.1263C166.667 58.1296 169.452 59.2726 172.779 59.2736H172.808C176.019 59.2736 179.014 58.3551 181.385 55.9067C183.843 53.3649 184.2 49.81 184.2 46.1351V42.2012H173.19H173.185Z" fill="white"></path></svg></div>
+    <div class="card" role="dialog" aria-labelledby="overTitle">
+      <div class="corner" aria-hidden="true"></div>
+      <p class="label">SPIEL VORBEI</p>
+      <h2 id="overTitle">Knapp vorbei!</h2>
+      <p class="txt" id="overTxt"></p>
+      <div class="tiles">
+        <div class="tile a"><span>Punkte</span><span id="overScore">0</span></div>
+        <div class="tile b"><span>Highscore</span><span id="overBest">0</span></div>
+      </div>
+      <span class="badge hidden" id="overBadge">Neuer Rekord!</span>
+      <p class="hint" id="overHint"></p>
+      <button class="btn-dark" id="againBtn"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Nochmal</button>
+      <button class="link" id="homeBtn">Zurück zum Start</button>
+    </div>
+    <p class="claim">LET'S END THE IMPOSSIBLE!</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var W = 390, H = 844, HUD = 104, GROUND = 780;
+  var COL = {green:'#6DB133', dark:'#00463C', dark80:'#336B63', dark60:'#66908A', g20:'#E2EFD6', gray:'#3E3E40',
+             gifts:['#007CC3','#F49D12','#E31C18','#8E5399']};
+  var PIPE_W = 96, PIPE_SPACING = 160, GAP = 200, SPEED = 150;
+  var GRAVITY = 1500, FLAP = -430, MAXFALL = 720;
+  var KEY = 'rentierflug.highscore';
+  var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $('stage'), cv = $('c'), ctx = cv.getContext('2d');
+  var snowStart = $('startSnow'), sctx = snowStart.getContext('2d');
+
+  // ---- Highscore ----
+  function loadBest() { try { var v = parseInt(localStorage.getItem(KEY), 10); return isFinite(v) && v > 0 ? v : 0; } catch (e) { return 0; } }
+  function saveBest(v) { try { localStorage.setItem(KEY, String(v)); } catch (e) {} }
+  var best = loadBest();
+
+  // ---- Assets ----
+  var deerImg = new Image();
+  deerImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent("<svg width=\"130\" height=\"100\" viewBox=\"0 0 130 100\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M88 22 L82 6 M84 13 L75 9 M96 21 L101 4 M99 12 L108 7\" stroke=\"#F49D12\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"></path>\n      <ellipse cx=\"22\" cy=\"48\" rx=\"7\" ry=\"5\" fill=\"#FFFFFF\"></ellipse>\n      <path d=\"M34 62 L18 74 M46 66 L30 82\" stroke=\"#E2EFD6\" stroke-width=\"7\" stroke-linecap=\"round\"></path>\n      <path d=\"M70 64 L88 74 M62 67 L78 84\" stroke=\"#E2EFD6\" stroke-width=\"7\" stroke-linecap=\"round\"></path>\n      <ellipse cx=\"52\" cy=\"54\" rx=\"32\" ry=\"17\" fill=\"#FFFFFF\"></ellipse>\n      <path d=\"M72 48 Q84 40 88 30 L98 36 Q92 52 80 60 Z\" fill=\"#FFFFFF\"></path>\n      <ellipse cx=\"94\" cy=\"30\" rx=\"13\" ry=\"11\" fill=\"#FFFFFF\"></ellipse>\n      <ellipse cx=\"106\" cy=\"35\" rx=\"10\" ry=\"7\" fill=\"#FFFFFF\"></ellipse>\n      <ellipse cx=\"84\" cy=\"24\" rx=\"6\" ry=\"3\" transform=\"rotate(-30 84 24)\" fill=\"#E2EFD6\"></ellipse>\n      <circle cx=\"97\" cy=\"27\" r=\"2.4\" fill=\"#00463C\"></circle>\n      <circle cx=\"115\" cy=\"33\" r=\"5.5\" fill=\"#E31C18\"></circle>\n      <path d=\"M76 44 Q85 52 95 44 L97 49 Q85 58 74 50 Z\" fill=\"#6DB133\"></path>\n      <path d=\"M78 50 L60 44 L58 52 L76 55 Z\" fill=\"#6DB133\"></path></svg>");
+
+  // ---- Scaling ----
+  var scale = 1, dpr = 1;
+  function resize() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    scale = Math.min(vw / W, vh / H);
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    stage.style.transform = 'translate(' + (-W * scale / 2) + 'px,' + (-H * scale / 2) + 'px) scale(' + scale + ')';
+    var k = scale * dpr;
+    cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+    snowStart.width = Math.round(W * k); snowStart.height = Math.round(H * k);
+    draw();
+  }
+  window.addEventListener('resize', resize);
+
+  // ---- State ----
+  var state = 'start'; // start | play | dead | over | pause
+  var deer, pipes, score, snow, deadAt, cause, bgOff, lastT, prevState;
+  function newSnow(n) {
+    var a = [];
+    for (var i = 0; i < n; i++) a.push({x: Math.random() * W, y: Math.random() * H, s: 2 + Math.random() * 4, o: .4 + Math.random() * .55, v: 14 + Math.random() * 26, p: Math.random() * 6.28});
+    return a;
+  }
+  snow = newSnow(reduced ? 18 : 50);
+
+  function reset() {
+    deer = {x: 96, y: 400, vy: 0, rot: 0};
+    pipes = []; score = 0; bgOff = 0; cause = '';
+    spawn(W + 60);
+    hudScore.textContent = '0';
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function spawn(x) {
+    var margin = 40;
+    var cy = rnd(HUD + GAP / 2 + margin, GROUND - GAP / 2 - margin);
+    var p = {x: x, top: cy - GAP / 2, bot: cy + GAP / 2, passed: false, gifts: [], tiers: 0};
+    var y = p.top, k = 0; // gifts stacked from gap upwards
+    while (y > -20) {
+      var h = k === 0 ? rnd(58, 72) : rnd(50, 76);
+      y -= h;
+      p.gifts.push({y: y, h: h, w: Math.round(rnd(80, 96)), c: COL.gifts[Math.floor(Math.random() * 4)]});
+      y -= 4; k++;
+    }
+    var treeH = GROUND - p.bot, tierSpace = treeH - 36;
+    p.tiers = Math.max(1, Math.min(8, Math.round((tierSpace - 8) / 40)));
+    pipes.push(p);
+  }
+
+  var hudScore = $('hudScore'), hudBest = $('hudBest');
+  function show(id) {
+    ['start','pause','over'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
+  }
+  function setHud(on) { $('hud').classList.toggle('on', on); }
+
+  function toStart() {
+    state = 'start'; reset(); best = loadBest();
+    $('startBest').textContent = best;
+    show('start'); setHud(false); draw();
+    $('startBtn').focus({preventScroll: true});
+  }
+  function startGame() {
+    if (state !== 'start' && state !== 'over') return;
+    reset(); best = loadBest();
+    hudBest.textContent = best;
+    show(null); setHud(true);
+    state = 'play'; deer.vy = FLAP; lastT = 0;
+  }
+  function flap() { if (state === 'play') deer.vy = FLAP; }
+  function pause() {
+    if (state !== 'play') return;
+    state = 'pause'; show('pause'); setHud(true); $('resumeBtn').focus({preventScroll: true});
+  }
+  function resume() {
+    if (state !== 'pause') return;
+    show(null); setHud(true); state = 'play'; lastT = 0;
+  }
+  function die(why) {
+    if (state !== 'play') return;
+    state = 'dead'; cause = why; deadAt = performance.now();
+    deer.vy = Math.min(deer.vy, 0) - 120;
+    if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+  }
+  var MSG = {
+    tree: 'Dein Rentier hat eine Tanne gestreift. Noch ein Flug?',
+    gift: 'Dein Rentier ist in einen Geschenkstapel geflogen. Noch ein Flug?',
+    ground: 'Dein Rentier ist im Schnee gelandet. Noch ein Flug?',
+    ceiling: 'Dein Rentier ist zu hoch geflogen. Noch ein Flug?'
+  };
+  function gameOver() {
+    state = 'over';
+    var isNew = score > best;
+    if (isNew) { best = score; saveBest(best); }
+    $('overTitle').textContent = isNew ? 'Rekordflug!' : 'Knapp vorbei!';
+    $('overTxt').textContent = isNew ? 'Das war Dein bester Flug bisher. Weiter so!' : MSG[cause] || MSG.tree;
+    $('overScore').textContent = score;
+    $('overBest').textContent = best;
+    $('overBadge').classList.toggle('hidden', !isNew);
+    var diff = best - score;
+    $('overHint').textContent = isNew ? '' : best === 0 ? 'Flieg durch die erste Lücke, um Punkte zu sammeln.' : diff > 0 ? 'Noch ' + diff + (diff === 1 ? ' Punkt' : ' Punkte') + ' bis zum Rekord.' : 'Gleichstand mit Deinem Rekord.';
+    $('overHint').classList.toggle('hidden', isNew);
+    show('over'); setHud(false);
+    $('againBtn').focus({preventScroll: true});
+  }
+
+  // ---- Collision ----
+  function deerCircles() {
+    // in sprite space (130x100, centre 65,50) scaled to draw size
+    var s = 88 / 130, c = Math.cos(deer.rot), n = Math.sin(deer.rot);
+    function pt(px, py, r) { var dx = (px - 65) * s, dy = (py - 50) * s; return {x: deer.x + dx * c - dy * n, y: deer.y + dx * n + dy * c, r: r * s}; }
+    return [pt(50, 54, 22), pt(94, 31, 12)];
+  }
+  function circleRect(ci, x, y, w, h) {
+    var nx = Math.max(x, Math.min(ci.x, x + w)), ny = Math.max(y, Math.min(ci.y, y + h));
+    var dx = ci.x - nx, dy = ci.y - ny; return dx * dx + dy * dy < ci.r * ci.r;
+  }
+  function collide() {
+    var cs = deerCircles(), i, j, k;
+    for (i = 0; i < cs.length; i++) {
+      if (cs[i].y - cs[i].r < HUD) return 'ceiling';
+      if (cs[i].y + cs[i].r > GROUND + 6) return 'ground';
+    }
+    for (i = 0; i < pipes.length; i++) {
+      var p = pipes[i], x = p.x + 10, w = PIPE_W - 20;
+      if (x > deer.x + 80 || x + w < deer.x - 80) continue;
+      for (j = 0; j < cs.length; j++) {
+        if (circleRect(cs[j], x, -50, w, p.top + 50)) return 'gift';
+        // tree: narrower at top, check each tier triangle approximated by rectangle of its mean width
+        var tx = p.x, ty = p.bot;
+        for (k = 0; k < p.tiers; k++) {
+          var tyk = ty + k * 40, half = 24 + k * 0 ; // tier k widens from tip
+          // triangle tip at tyk, base at tyk+48 : approximate with box over the lower 60% shrunk 15%
+          if (circleRect(cs[j], tx + 14, tyk + 18, PIPE_W - 28, 30)) return 'tree';
+        }
+        if (circleRect(cs[j], tx + 40, ty, 16, GROUND - ty)) return 'tree';
+      }
+    }
+    return '';
+  }
+
+  // ---- Update ----
+  function update(dt) {
+    var i;
+    for (i = 0; i < snow.length; i++) {
+      var f = snow[i];
+      f.y += f.v * dt * (reduced ? .5 : 1); f.x += Math.sin(f.p += dt) * 8 * dt - (state === 'play' ? 20 * dt : 0);
+      if (f.y > H) { f.y = -6; f.x = Math.random() * W; }
+      if (f.x < -6) f.x = W + 4;
+    }
+    if (state === 'play' || state === 'dead') {
+      deer.vy = Math.min(MAXFALL, deer.vy + GRAVITY * dt);
+      deer.y += deer.vy * dt;
+      var target = Math.max(-20, Math.min(45, deer.vy / 12)) * Math.PI / 180;
+      deer.rot += (target - deer.rot) * Math.min(1, dt * 12);
+    }
+    if (state === 'play') {
+      bgOff += SPEED * dt;
+      for (i = 0; i < pipes.length; i++) pipes[i].x -= SPEED * dt;
+      var last = pipes[pipes.length - 1];
+      if (last.x < W - (PIPE_W + PIPE_SPACING) + 0) spawn(last.x + PIPE_W + PIPE_SPACING);
+      if (pipes[0].x < -PIPE_W - 20) pipes.shift();
+      for (i = 0; i < pipes.length; i++) {
+        var p = pipes[i];
+        if (!p.passed && p.x + PIPE_W / 2 < deer.x - 10) { p.passed = true; score++; hudScore.textContent = score; }
+      }
+      var why = collide();
+      if (why) die(why);
+    } else if (state === 'dead') {
+      var floorY = GROUND - 14;
+      if (deer.y > floorY) { deer.y = floorY; deer.vy = 0; }
+      if (performance.now() - deadAt > 650) gameOver();
+    }
+  }
+
+  // ---- Drawing ----
+  function tree(x, y, tiers, groundY) {
+    var tierEnd = y + 48 + 40 * (tiers - 1);
+    ctx.fillStyle = COL.gray; ctx.fillRect(x + 40, tierEnd - 6, 16, Math.max(0, groundY - tierEnd + 20));
+    for (var k = 0; k < tiers; k++) {
+      var ty = y + k * 40;
+      ctx.fillStyle = COL.green; ctx.beginPath(); ctx.moveTo(x + 48, ty); ctx.lineTo(x, ty + 48); ctx.lineTo(x + 96, ty + 48); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(0,70,60,.3)'; ctx.beginPath(); ctx.moveTo(x + 48, ty); ctx.lineTo(x + 96, ty + 48); ctx.lineTo(x + 48, ty + 48); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x + 48, y); ctx.lineTo(x + 34, y + 14); ctx.lineTo(x + 62, y + 14); ctx.closePath(); ctx.fill();
+  }
+  function gift(cx, y, w, h, c) {
+    var x = cx - w / 2;
+    ctx.fillStyle = c; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.fillRect(cx - 6, y, 12, h); ctx.fillRect(x, y + h / 2 - 5, w, 10);
+  }
+  function diamond(x, y, s, a) {
+    ctx.fillStyle = COL.dark60; ctx.globalAlpha = a;
+    ctx.beginPath(); ctx.moveTo(x + s / 2, y); ctx.lineTo(x + s, y + s / 2); ctx.lineTo(x + s / 2, y + s); ctx.lineTo(x, y + s / 2); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  function drawSnow(c, withAlpha) {
+    c.fillStyle = '#fff';
+    for (var i = 0; i < snow.length; i++) { var f = snow[i]; c.globalAlpha = f.o; c.beginPath(); c.arc(f.x, f.y, f.s / 2, 0, 6.2832); c.fill(); }
+    c.globalAlpha = 1;
+  }
+  function draw() {
+    var k = scale * dpr;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, COL.dark); g.addColorStop(.35, COL.dark); g.addColorStop(1, COL.dark80);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = .85; ctx.fillStyle = COL.g20; ctx.beginPath(); ctx.arc(322, 172, 32, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+    var po = -(bgOff * .15) % 480;
+    diamond(-60 + po + 480, 560, 300, .35); diamond(180 + po + 480, 600, 320, .25);
+    diamond(-60 + po, 560, 300, .35); diamond(180 + po, 600, 320, .25);
+
+    if (pipes) for (var i = 0; i < pipes.length; i++) {
+      var p = pipes[i], cx = p.x + PIPE_W / 2;
+      for (var j = 0; j < p.gifts.length; j++) { var q = p.gifts[j]; gift(cx, q.y, q.w, q.h, q.c); }
+      tree(p.x, p.bot, p.tiers, GROUND);
+    }
+    // ground
+    var gx = -Math.floor(bgOff % 390);
+    for (var t = 0; t < 2; t++) {
+      ctx.save(); ctx.translate(gx + t * 389, GROUND - 16);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, 16); ctx.quadraticCurveTo(97, -8, 195, 16); ctx.quadraticCurveTo(292, 40, 390, 16); ctx.lineTo(390, 120); ctx.lineTo(0, 120); ctx.fill();
+      ctx.fillStyle = COL.g20; ctx.beginPath(); ctx.moveTo(0, 40); ctx.quadraticCurveTo(97, 28, 195, 40); ctx.quadraticCurveTo(292, 52, 390, 40); ctx.lineTo(390, 120); ctx.lineTo(0, 120); ctx.fill();
+      ctx.restore();
+    }
+    // deer
+    if (deer && state !== 'start' && state !== 'over') {
+      ctx.save(); ctx.translate(deer.x, deer.y); ctx.rotate(deer.rot);
+      if (state === 'play' || state === 'pause') {
+        ctx.fillStyle = COL.g20;
+        [[-70, 2, 34, .7], [-60, 17, 22, .5], [-66, 32, 30, .6]].forEach(function (l) { ctx.globalAlpha = l[3]; ctx.fillRect(l[0] - 6 - l[2] * .3, l[1] - 22, l[2], 3); });
+        ctx.globalAlpha = 1;
+      }
+      if (deerImg.complete) ctx.drawImage(deerImg, -44, -34, 88, 68);
+      ctx.restore();
+    }
+    drawSnow(ctx);
+    // start screen snow (separate canvas on top of gradient)
+    if (state === 'start') {
+      sctx.setTransform(k, 0, 0, k, 0, 0); sctx.clearRect(0, 0, W, H); drawSnow(sctx);
+    }
+  }
+
+  // ---- Loop ----
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (!lastT) lastT = ts;
+    var dt = Math.min(.033, (ts - lastT) / 1000); lastT = ts;
+    if (state !== 'pause') update(dt);
+    draw();
+  }
+
+  // ---- Input ----
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest('button')) return;
+    if (state === 'play') { e.preventDefault(); flap(); }
+    else if (state === 'start') startGame();
+  });
+  $('startBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+  $('homeBtn').addEventListener('click', toStart);
+  $('pauseHome').addEventListener('click', function () { state = 'over'; toStart(); });
+  $('pauseBtn').addEventListener('click', pause);
+  $('resumeBtn').addEventListener('click', resume);
+  window.addEventListener('keydown', function (e) {
+    var onBtn = e.target && e.target.tagName === 'BUTTON';
+    if (e.code === 'Space' || e.key === ' ') {
+      if (onBtn) return; // Button löst per Leertaste selbst aus
+      e.preventDefault();
+      if (e.repeat) return;
+      if (state === 'play') flap(); else if (state === 'start') startGame(); else if (state === 'over') startGame(); else if (state === 'pause') resume();
+    } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+      if (state === 'play') pause(); else if (state === 'pause') resume();
+    }
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
+  window.addEventListener('blur', pause);
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ---- Init ----
+  $('startBest').textContent = best; hudBest.textContent = best;
+  reset(); resize();
+  requestAnimationFrame(frame);
+  window.__rentierflug = {get state() { return state; }, get score() { return score; }, get deer() { return deer; }, get pipes() { return pipes; }};
+})();
+</script>
+</body>
+</html>
